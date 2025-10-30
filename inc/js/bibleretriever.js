@@ -41,11 +41,6 @@ class BibleGateway {
 
     }
 
-    getURL(verse) {
-        verse = encodeURIComponent(verse);
-        return location.origin + '/wp-content/plugins/lutheran-herald/bible-reading-api.php?lookup=' + verse;
-    }
-
     loadAllVerses() {
         var verses = [];
         jQuery.each(jQuery('[data-bible]'), function (index, item) {
@@ -59,8 +54,25 @@ class BibleGateway {
     }
 
     getVerse(verse) {
-        jQuery.get(this.getURL(verse), function (data) {
-            jQuery('[data-bible="' + verse + '"]').html(data);
+        // Use WordPress Ajax properly
+        jQuery.ajax({
+            url: lutheraldAjax.ajaxurl,
+            type: 'POST',
+            data: {
+                action: 'lutherald_get_verse',
+                nonce: lutheraldAjax.nonce,
+                lookup: verse
+            },
+            success: function(response) {
+                if (response.success && response.data.html) {
+                    jQuery('[data-bible="' + verse + '"]').html(response.data.html);
+                } else {
+                    jQuery('[data-bible="' + verse + '"]').html('Error loading verse');
+                }
+            },
+            error: function() {
+                jQuery('[data-bible="' + verse + '"]').html('Error loading verse');
+            }
         });
     }
 }

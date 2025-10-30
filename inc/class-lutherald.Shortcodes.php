@@ -192,7 +192,7 @@ class Shortcodes
 
     public static function lectionary_part($atts, $content, $tag)
     {
-        wp_enqueue_script('bibleretriever', LUTHERALD_PLUGIN_URL  . 'inc/js/bibleretriever.js', ['jquery']);
+        Core::enqueue_bibleretriever();
         $output = '';
 
         // Attributes
