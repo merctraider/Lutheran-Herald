@@ -1,20 +1,24 @@
 var biblegateway;
-var lutherald; 
-var psalter; 
-var festivals; 
+var lutherald;
+var psalter;
+var festivals;
+var lectionaryNav;
 
 jQuery(document).ready(function () {
     biblegateway = new BibleGateway('NKJV');
     biblegateway.loadAllVerses();
 
-    lutherald = new LutheranHerald(jQuery('[data-date]').attr('data-date')); 
-    lutherald.getDevotions(); 
+    lutherald = new LutheranHerald(jQuery('[data-date]').attr('data-date'));
+    lutherald.getDevotions();
 
     psalter = new Psalter();
-    psalter.bind(); 
+    psalter.bind();
 
     festivals = new Festivals();
     festivals.init();
+
+    lectionaryNav = new LectionaryNav();
+    lectionaryNav.init();
 });
 
 class Psalter{
@@ -249,7 +253,65 @@ class Festivals{
     static capitalizeFirst(str) {
         return str.charAt(0).toUpperCase() + str.slice(1);
     }
-      
 
 
+
+}
+
+// Handles the prev/next day buttons on the lectionary widget entirely
+// client-side, so search engine crawlers can't walk an infinite chain
+// of ?date=... pages by following pagination links.
+class LectionaryNav {
+    init() {
+        if (!jQuery('.tlh-lectionary').length || typeof lutheraldReadings === 'undefined' || !lutheraldReadings.apiUrl) {
+            return;
+        }
+
+        let that = this;
+
+        jQuery(document).on('click', '.tlh-lectionary .lection-nav', function (event) {
+            event.preventDefault();
+            that.load(jQuery(this).closest('.tlh-lectionary'), jQuery(this).data('date'), true);
+        });
+
+        jQuery(window).on('popstate', function (event) {
+            var state = event.originalEvent.state;
+            if (state && state.lutheraldDate) {
+                that.load(jQuery('.tlh-lectionary').first(), state.lutheraldDate, false);
+            }
+        });
+    }
+
+    load(container, date, pushState) {
+        jQuery.get(lutheraldReadings.apiUrl, {
+            date: date,
+            display_header: container.data('display-header'),
+            readings_tag: container.data('readings-tag'),
+            display_devotions: container.data('display-devotions'),
+            pagination_position: container.data('pagination-position'),
+        }, function (html) {
+            container.html(html);
+            container.attr('data-current-date', date);
+
+            if (pushState && window.history && window.history.pushState) {
+                var url = new URL(window.location.href);
+                url.searchParams.set('date', date);
+                window.history.pushState({ lutheraldDate: date }, '', url);
+            }
+
+            //Re-bind everything that depends on the freshly-inserted DOM
+            psalter = new Psalter();
+            psalter.bind();
+
+            festivals = new Festivals();
+            festivals.init();
+
+            biblegateway.loadAllVerses();
+
+            if (container.data('display-devotions')) {
+                lutherald = new LutheranHerald(date);
+                lutherald.getDevotions();
+            }
+        });
+    }
 }
