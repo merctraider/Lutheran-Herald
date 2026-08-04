@@ -88,7 +88,7 @@ class Shortcodes
                 $output .= date('D, M j', strtotime($date));
                 $output .= '</small>';
                 $output .= '</div>';
-                $output .= '<a href=" ' . $atts['entry_url'] . '?date=' . $date . '">';
+                $output .= '<a rel="nofollow" href=" ' . $atts['entry_url'] . '?date=' . $date . '">';
                 $output .= '<div class="mini-calendar-lectionary-day">';
                 $output .= $day_display;
                 if ($feast_day != false) {
@@ -148,7 +148,7 @@ class Shortcodes
         $output .= '<div class="lectionary-date"><small>';
         $output .=  $current_date->format('m F Y');
         $output .= '</small></div>';
-        $output .= '<a href=" ' . $entry_url . '?date=' . $current_date->format('Y-m-d') . '">';
+        $output .= '<a rel="nofollow" href=" ' . $entry_url . '?date=' . $current_date->format('Y-m-d') . '">';
         $output .= '<div class="lectionary-day">';
         $output .= $day_info['display'];
         $output .= '</div>';
