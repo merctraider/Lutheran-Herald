@@ -82,6 +82,68 @@
         return MONTHS[date.getUTCMonth()].slice(0, 3) + ' ' + pad(date.getUTCDate()) + ' ' + date.getUTCFullYear();
     }
 
+    /* ---------- Navigation without reloading ---------- */
+
+    // Blocks that show the selected day, and so change with it.
+    var DAY_BLOCKS = ['readings', 'introit', 'lection', 'collect', 'summary', 'upcoming', 'calendar'];
+
+    // A control that looks like a link but only runs script.
+    function control(label, key, action) {
+        var anchor = el('a', { href: '#', role: 'button', 'data-nav': key }, label);
+        anchor.addEventListener('click', function (event) {
+            event.preventDefault();
+            var block = anchor.closest('[data-lutherald]');
+            action(block);
+            // Redrawing replaced the control, so give the keyboard its place back.
+            var replacement = block && block.querySelector('[data-nav="' + key + '"]');
+            if (replacement) {
+                replacement.focus({ preventScroll: true });
+            }
+        });
+        return anchor;
+    }
+
+    function showDate() {
+        showFeast = false;
+        document.querySelectorAll('[data-lutherald]').forEach(function (block) {
+            if (block.lutherald) {
+                delete block.lutherald.month;
+            }
+        });
+        renderAll(DAY_BLOCKS);
+    }
+
+    function goTo(url) {
+        window.history.pushState(null, '', url);
+        showDate();
+    }
+
+    // True when the link is this page with another date, and something here can show it.
+    function staysOnPage(url) {
+        function page(address) {
+            var params = new URLSearchParams(address.search);
+            params.delete('date');
+            params.sort();
+            return address.origin + address.pathname.replace(/\/$/, '') + '?' + params;
+        }
+        return page(url) === page(window.location) &&
+            !!document.querySelector('[data-lutherald="readings"], [data-lutherald="introit"], [data-lutherald="lection"], [data-lutherald="collect"]');
+    }
+
+    // A link to a day: handled here when possible, otherwise it opens the readings page.
+    function dayLink(base, date, attributes, children) {
+        var anchor = el('a', Object.assign({ href: link(base, date) }, attributes), children);
+        anchor.addEventListener('click', function (event) {
+            var modified = event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+            var url = new URL(anchor.href);
+            if (!modified && staysOnPage(url)) {
+                event.preventDefault();
+                goTo(url.href);
+            }
+        });
+        return anchor;
+    }
+
     /* ---------- Bible text ---------- */
 
     function fetchVerse(reference) {
@@ -147,7 +209,7 @@
         button.addEventListener('click', function (event) {
             event.preventDefault();
             showFeast = !showFeast;
-            renderAll(true);
+            renderAll(['readings', 'introit', 'lection', 'collect']);
         });
         return el('p', {}, button);
     }
@@ -287,10 +349,15 @@
 
             function pagination() {
                 var previous = CY.addDays(date, -1), next = CY.addDays(date, 1);
+                function step(label, key, target) {
+                    return control(label, key, function () {
+                        goTo(link('', CY.iso(target)));
+                    });
+                }
                 return el('div', { 'class': 'pagination' }, [
-                    el('div', { 'class': 'nav-previous' }, el('a', { rel: 'nofollow', href: link('', CY.iso(previous)) }, '\u2190' + shortDate(previous))),
+                    el('div', { 'class': 'nav-previous' }, step('\u2190' + shortDate(previous), 'previous', previous)),
                     el('div', { 'class': 'current' }, shortDate(date)),
-                    el('div', { 'class': 'nav-next' }, el('a', { rel: 'nofollow', href: link('', CY.iso(next)) }, shortDate(next) + '\u2192'))
+                    el('div', { 'class': 'nav-next' }, step(shortDate(next) + '\u2192', 'next', next))
                 ]);
             }
 
@@ -377,7 +444,7 @@
             var date = selectedDate();
             var day = calendar.dayInfo(date);
             var feast = calendar.festival(date);
-            var heading = el('a', { href: link(options.entryUrl, CY.iso(date)) },
+            var heading = dayLink(options.entryUrl, CY.iso(date), {},
                 el('div', { 'class': 'lectionary-day' }, day.display));
             if (feast) {
                 heading.append(el('div', { 'class': 'lectionary-feast' }, feast.display));
@@ -410,26 +477,30 @@
                 }
                 nodes.push(
                     el('div', { 'class': 'mini-calendar-lectionary-date' }, el('small', {}, label)),
-                    el('a', { href: link(options.entryUrl, CY.iso(date)) }, day)
+                    dayLink(options.entryUrl, CY.iso(date), {}, day)
                 );
             });
             return nodes;
         },
 
-        // Calendar widget.
-        calendar: function (options) {
+        // Calendar widget. The arrows browse months without changing the selected day.
+        calendar: function (options, content, state) {
             var selected = selectedDate();
-            var year = selected.getUTCFullYear(), month = selected.getUTCMonth() + 1;
+            var shown = state.month || selected;
+            var year = shown.getUTCFullYear(), month = shown.getUTCMonth() + 1;
             var now = CY.iso(today());
 
-            function monthLink(offset) {
-                return link('', CY.iso(CY.makeDate(year, month + offset, 1)).slice(0, 7));
+            function arrow(label, key, offset) {
+                return control(label, key, function (block) {
+                    block.lutherald.month = CY.makeDate(year, month + offset, 1);
+                    render(block);
+                });
             }
 
             var title = el('h3', {}, [
-                el('a', { rel: 'nofollow', href: monthLink(-1) }, '<'),
+                arrow('<', 'previous-month', -1),
                 ' ' + year + ' / ' + pad(month) + ' ',
-                el('a', { rel: 'nofollow', href: monthLink(1) }, '>')
+                arrow('>', 'next-month', 1)
             ]);
             var header = el('tr', {}, ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (letter) {
                 return el('th', {}, letter);
@@ -448,7 +519,7 @@
                 var feast = calendar.festival(date);
                 var cell = el('td', { 'class': (key === now ? 'today ' : '') + day.color }, el('p', {}, String(number)));
                 [day.display].concat(feast ? [feast.display] : []).forEach(function (name) {
-                    cell.append(el('p', {}, el('a', { rel: 'nofollow', href: link(options.entryUrl, key) }, name)));
+                    cell.append(el('p', {}, dayLink(options.entryUrl, key, { rel: 'nofollow' }, name)));
                 });
                 cells.push(cell);
             }
@@ -492,26 +563,30 @@
         document.body.append(el('script', { src: 'https://api.reftagger.com/v2/RefTagger.js' }));
     }
 
-    // feastOnly redraws just the blocks that the feast button affects.
-    function renderAll(feastOnly) {
-        document.querySelectorAll('[data-lutherald]').forEach(function (block) {
-            var type = block.getAttribute('data-lutherald');
-            if (feastOnly && ['readings', 'introit', 'lection', 'collect'].indexOf(type) === -1) {
-                return;
+    function render(block) {
+        try {
+            if (!block.lutherald) {
+                var template = block.querySelector('template');
+                block.lutherald = {
+                    options: JSON.parse(block.getAttribute('data-options') || '{}'),
+                    content: template ? template.content : document.createDocumentFragment()
+                };
             }
-            try {
-                if (!block.lutherald) {
-                    var template = block.querySelector('template');
-                    block.lutherald = {
-                        options: JSON.parse(block.getAttribute('data-options') || '{}'),
-                        content: template ? template.content : document.createDocumentFragment()
-                    };
-                }
-                var result = renderers[type](block.lutherald.options, block.lutherald.content.cloneNode(true));
-                block.replaceChildren.apply(block, [].concat(result));
-            } catch (error) {
-                console.error('Lutheran Herald:', error);
-                block.textContent = 'The readings could not be displayed.';
+            var state = block.lutherald;
+            var renderer = renderers[block.getAttribute('data-lutherald')];
+            var result = renderer(state.options, state.content.cloneNode(true), state);
+            block.replaceChildren.apply(block, [].concat(result));
+        } catch (error) {
+            console.error('Lutheran Herald:', error);
+            block.textContent = 'The readings could not be displayed.';
+        }
+    }
+
+    // types: redraw only these kinds of block. Omit to draw everything.
+    function renderAll(types) {
+        document.querySelectorAll('[data-lutherald]').forEach(function (block) {
+            if (!types || types.indexOf(block.getAttribute('data-lutherald')) !== -1) {
+                render(block);
             }
         });
         addRefTagger();
@@ -535,7 +610,8 @@
             });
             calendar = CY.Calendar(data);
             hymnals = data.hymnals;
-            renderAll(false);
+            renderAll();
+            window.addEventListener('popstate', showDate);
         }).catch(function (error) {
             console.error('Lutheran Herald:', error);
             document.querySelectorAll('[data-lutherald]').forEach(function (block) {
