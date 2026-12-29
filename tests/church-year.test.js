@@ -57,3 +57,10 @@ test("Advent Ember days are one week's Wednesday, Friday and Saturday after St. 
         assert.strictEqual(found[2] - found[0], 3 * 86400000, String(year));
     }
 });
+
+test('Ember days are named for their season', () => {
+    assert.strictEqual(day(2027, 2, 17).display, 'Ember Wednesday in Lent');
+    assert.strictEqual(day(2027, 5, 21).display, 'Ember Friday in Pentecost');
+    assert.strictEqual(day(2027, 12, 18).display, 'Ember Saturday in Advent');
+    assert.strictEqual(day(2027, 5, 3).display, 'Rogation Monday');
+});

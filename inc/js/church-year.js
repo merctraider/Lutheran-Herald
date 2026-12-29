@@ -186,7 +186,8 @@
                 Object.keys(days).forEach(function (weekday) {
                     var day = days[weekday];
                     var entry = {
-                        display: (seasonName === 'easter' ? 'Rogation ' : 'Ember ') + weekday,
+                        display: seasonName === 'easter' ? 'Rogation ' + weekday : 'Ember ' + weekday + ' in ' +
+                            { advent: 'Advent', lententide: 'Lent', ordinary_time: 'Pentecost' }[seasonName],
                         readings: [day.readings.epistle, day.readings.gospel],
                         color: seasonName === 'ordinary_time' ? 'red' : 'violet'
                     };
