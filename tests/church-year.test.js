@@ -64,3 +64,18 @@ test('Ember days are named for their season', () => {
     assert.strictEqual(day(2027, 12, 18).display, 'Ember Saturday in Advent');
     assert.strictEqual(day(2027, 5, 3).display, 'Rogation Monday');
 });
+
+test('September Ember days follow the third Sunday of September', () => {
+    assert.strictEqual(day(2021, 9, 22).display, 'Ember Wednesday in September'); // 2021 printed calendar
+    assert.strictEqual(day(2021, 9, 24).display, 'Ember Friday in September');
+    assert.strictEqual(day(2023, 9, 20).display, 'Ember Wednesday in September');
+    assert.deepStrictEqual(day(2021, 9, 25).readings, ['Hebrews 9:2-12', 'Luke 13:6-17', 'Leviticus 23:26-32']);
+    assert.strictEqual(day(2021, 9, 25).color, 'violet');
+    for (let year = 2025; year < 2040; year++) {
+        let count = 0;
+        for (let d = 1; d <= 30; d++) {
+            count += / in September$/.test(day(year, 9, d).display) ? 1 : 0;
+        }
+        assert.strictEqual(count, 3, String(year));
+    }
+});

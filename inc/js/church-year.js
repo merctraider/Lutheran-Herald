@@ -174,11 +174,14 @@
             // Advent's Ember Week follows the first Wednesday after St. Lucy, so
             // count from that week's Sunday to keep Friday and Saturday in it.
             var adventWednesday = nextWeekday(makeDate(this.year, 12, 13), WEEKDAYS.indexOf('Wednesday'));
+            // September's follows the third Sunday of that month.
+            var thirdSunday = onOrAfter(makeDate(this.year + 1, 9, 15), SUNDAY);
             var anchors = {
                 advent: addDays(adventWednesday, -3),
                 lententide: this.getLent(1),         // Invocavit
                 easter: this.getEastertide(5),       // Rogate
-                ordinary_time: this.getPentecost()
+                ordinary_time: this.getPentecost(),
+                september: thirdSunday
             };
 
             Object.keys(this.data.ember).forEach(function (seasonName) {
@@ -187,10 +190,13 @@
                     var day = days[weekday];
                     var entry = {
                         display: seasonName === 'easter' ? 'Rogation ' + weekday : 'Ember ' + weekday + ' in ' +
-                            { advent: 'Advent', lententide: 'Lent', ordinary_time: 'Pentecost' }[seasonName],
+                            { advent: 'Advent', lententide: 'Lent', ordinary_time: 'Pentecost', september: 'September' }[seasonName],
                         readings: [day.readings.epistle, day.readings.gospel],
                         color: seasonName === 'ordinary_time' ? 'red' : 'violet'
                     };
+                    if (has(day.readings, 'OT')) {
+                        entry.readings.push(day.readings.OT);
+                    }
                     if (has(day, 'psalm')) {
                         entry.psalm = day.psalm;
                     }
@@ -200,7 +206,9 @@
                         }
                     });
                     var date = nextWeekday(anchors[seasonName], WEEKDAYS.indexOf(weekday));
-                    self.seasons[seasonName].days[iso(date)] = entry;
+                    // September's days fall within Trinitytide.
+                    var season = seasonName === 'september' ? 'ordinary_time' : seasonName;
+                    self.seasons[season].days[iso(date)] = entry;
                 });
             });
         },
