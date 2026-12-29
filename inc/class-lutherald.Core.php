@@ -6,13 +6,13 @@ class Core{
     public static function after_setup_theme(){
         require_once plugin_dir_path(__FILE__) . 'class-lutherald-BibleGateway.php';
         require_once plugin_dir_path(__FILE__) . 'class-lutherald.Assets.php';
-        require_once plugin_dir_path(__FILE__) . 'class-lutherald.Rest.php';
+        require_once plugin_dir_path(__FILE__) . 'class-lutherald.Ajax.php';
         require_once plugin_dir_path(__FILE__) . 'class-Field.php';
 
         //Initialise shortcodes
         require_once plugin_dir_path(__FILE__) . 'class-lutherald.Shortcodes.php';
         Shortcodes::init(); 
-        Rest::init();
+        Ajax::init();
         
         add_action('wp_enqueue_scripts',array(__CLASS__,'enqueue'));
         add_action('widgets_init', array(__CLASS__, 'widgets_init'));

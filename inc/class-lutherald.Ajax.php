@@ -5,29 +5,16 @@ namespace Lutherald;
 if (!defined('ABSPATH')) wp_die('Cannot access this file directly.');
 
 /**
- * GET /wp-json/lutherald/v1/verse?lookup=John 3:16
+ * GET /wp-admin/admin-ajax.php?action=lutherald_verse&lookup=John 3:16
  * Browsers can't read BibleGateway directly, so the site fetches and caches it.
+ * This goes through admin-ajax because some sites close the REST API to visitors.
  */
-class Rest
+class Ajax
 {
     public static function init()
     {
-        add_action('rest_api_init', array(__CLASS__, 'register'));
-    }
-
-    public static function register()
-    {
-        register_rest_route('lutherald/v1', '/verse', array(
-            'methods' => 'GET',
-            'callback' => array(__CLASS__, 'verse'),
-            'permission_callback' => '__return_true',
-            'args' => array(
-                'lookup' => array(
-                    'required' => true,
-                    'validate_callback' => array(__CLASS__, 'is_reference'),
-                ),
-            ),
-        ));
+        add_action('wp_ajax_lutherald_verse', array(__CLASS__, 'verse'));
+        add_action('wp_ajax_nopriv_lutherald_verse', array(__CLASS__, 'verse'));
     }
 
     public static function is_reference($value)
@@ -35,9 +22,14 @@ class Rest
         return is_string($value) && preg_match('/^[A-Za-z0-9 .,:;()\'\x{2013}\x{2014}-]{1,100}$/u', $value) === 1;
     }
 
-    public static function verse($request)
+    // No nonce: this only reads public text, and a nonce would expire in cached pages.
+    public static function verse()
     {
-        $lookup = $request->get_param('lookup');
+        $lookup = isset($_GET['lookup']) ? wp_unslash($_GET['lookup']) : '';
+        if (!self::is_reference($lookup)) {
+            wp_send_json(array('message' => 'Invalid reference.'), 400);
+        }
+
         $key = 'lutherald_verse_' . md5(BibleGateway::$version . '|' . $lookup);
         $html = get_transient($key);
 
@@ -52,9 +44,9 @@ class Rest
         }
 
         if (!$html) {
-            return new \WP_Error('lutherald_unavailable', 'The reading is unavailable.', array('status' => 502));
+            wp_send_json(array('message' => 'The reading is unavailable.'), 502);
         }
 
-        return rest_ensure_response(array('html' => $html));
+        wp_send_json(array('html' => $html));
     }
 }

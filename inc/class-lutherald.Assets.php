@@ -40,7 +40,7 @@ class Assets
         wp_enqueue_script('lutherald', LUTHERALD_PLUGIN_URL . 'inc/js/lutherald.js', array('lutherald-church-year'), LUTHERALD_PLUGIN_VERSION, true);
         wp_add_inline_script('lutherald', 'window.LutheraldConfig = ' . wp_json_encode(array(
             'data'     => $data,
-            'verseUrl' => esc_url_raw(rest_url('lutherald/v1/verse')),
+            'verseUrl' => admin_url('admin-ajax.php?action=lutherald_verse'),
             'version'  => BibleGateway::$version,
         )) . ';', 'before');
     }
