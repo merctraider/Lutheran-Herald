@@ -171,8 +171,11 @@
 
         loadEmberDays: function () {
             var self = this;
+            // Advent's Ember Week follows the first Wednesday after St. Lucy, so
+            // count from that week's Sunday to keep Friday and Saturday in it.
+            var adventWednesday = nextWeekday(makeDate(this.year, 12, 13), WEEKDAYS.indexOf('Wednesday'));
             var anchors = {
-                advent: makeDate(this.year, 12, 13), // St. Lucy
+                advent: addDays(adventWednesday, -3),
                 lententide: this.getLent(1),         // Invocavit
                 easter: this.getEastertide(5),       // Rogate
                 ordinary_time: this.getPentecost()

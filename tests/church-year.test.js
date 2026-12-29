@@ -42,3 +42,18 @@ test('feast data is well formed', () => {
         }
     }
 });
+
+test("Advent Ember days are one week's Wednesday, Friday and Saturday after St. Lucy", () => {
+    for (let year = 2025; year < 2040; year++) {
+        const found = [];
+        for (let date = CY.makeDate(year, 12, 1); date < CY.makeDate(year, 12, 31); date = CY.addDays(date, 1)) {
+            if (/^Ember/.test(calendar.dayInfo(date).display)) {
+                found.push(date);
+            }
+        }
+        assert.strictEqual(found.length, 3, String(year));
+        assert.ok(found[0] > CY.makeDate(year, 12, 13), String(year));
+        assert.deepStrictEqual(found.map((d) => d.getUTCDay()), [3, 5, 6], String(year));
+        assert.strictEqual(found[2] - found[0], 3 * 86400000, String(year));
+    }
+});
