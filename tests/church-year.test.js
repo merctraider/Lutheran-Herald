@@ -79,3 +79,12 @@ test('September Ember days follow the third Sunday of September', () => {
         assert.strictEqual(count, 3, String(year));
     }
 });
+
+test('September 2026 matches the printed calendar', () => {
+    assert.match(day(2026, 9, 13).display, /15th Sunday|Fifteenth/i);
+    assert.strictEqual(day(2026, 9, 23).display, 'Ember Wednesday in September');
+    assert.strictEqual(day(2026, 9, 25).display, 'Ember Friday in September');
+    assert.strictEqual(day(2026, 9, 26).display, 'Ember Saturday in September');
+    assert.strictEqual(calendar.festival(CY.makeDate(2026, 9, 21)).display, 'St. Matthew, Apostle and Evangelist');
+    assert.strictEqual(calendar.festival(CY.makeDate(2026, 9, 29)).display, 'St. Michael and All Angels');
+});
