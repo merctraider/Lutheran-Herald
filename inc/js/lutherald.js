@@ -190,7 +190,7 @@
             view.readings = [readings.epistle, readings.gospel];
             view.collect = feast.collect;
             view.gradual = feast.gradual;
-            delete view.hymn;
+            view.hymn = feast.hymn;
             if (feast.introit) {
                 view.introit = feast.introit;
                 delete view.psalm;

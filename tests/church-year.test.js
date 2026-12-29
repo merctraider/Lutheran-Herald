@@ -31,3 +31,14 @@ test('known days', () => {
 test('a saint\'s day is found by month and day', () => {
     assert.strictEqual(calendar.festival(CY.makeDate(2027, 11, 30)).display, 'St. Andrew, Apostle');
 });
+
+test('feast data is well formed', () => {
+    for (const feast of load('specialfeasts.json')) {
+        assert.match(feast.color, /^(white|red|violet|green|black)$/, feast.display);
+        assert.ok(feast.readings.epistle && feast.readings.gospel, feast.display);
+        assert.ok(!feast.collect.includes('<'), feast.display + ' collect is plain text');
+        for (const part of [feast.introit, feast.gradual]) {
+            assert.match(part, /^<p>.*<\/p>$/, feast.display);
+        }
+    }
+});
