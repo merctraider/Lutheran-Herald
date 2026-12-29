@@ -1,0 +1,33 @@
+// Run with: node --test tests/
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const CY = require('../inc/js/church-year.js');
+
+const load = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, '../inc/calendar', name), 'utf8').replace(/^\uFEFF/, ''));
+const calendar = CY.Calendar({
+    feasts: load('moveable_feasts.json'),
+    ember: load('ember_days.json'),
+    special: load('specialfeasts.json'),
+    psalter: load('monthly_psalter.json')
+});
+const day = (y, m, d) => calendar.dayInfo(CY.makeDate(y, m, d));
+
+test('every day from 2025 to 2039 has a title and two readings', () => {
+    for (let date = CY.makeDate(2025, 1, 1); date < CY.makeDate(2040, 1, 1); date = CY.addDays(date, 1)) {
+        const info = calendar.dayInfo(date);
+        assert.ok(info && info.display && info.readings[0] && info.readings[1], CY.iso(date));
+    }
+});
+
+test('known days', () => {
+    assert.strictEqual(day(2026, 12, 6).display, 'Populus Sion, Second Sunday of Advent');
+    assert.strictEqual(day(2026, 12, 25).display, 'Christmas Day, The Feast of the Nativity of Our Lord');
+    assert.strictEqual(CY.iso(calendar.churchYear(CY.makeDate(2027, 3, 28)).getEaster()), '2027-03-28');
+});
+
+test('a saint\'s day is found by month and day', () => {
+    assert.strictEqual(calendar.festival(CY.makeDate(2027, 11, 30)).display, 'St. Andrew, Apostle');
+});

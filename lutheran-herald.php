@@ -3,8 +3,8 @@
  * Plugin Name: Lutheran Herald
  * Description: A plugin made for ELDoNA.
  * Author: merctraider
- * Version: 1.6.1
- * Requires PHP: 5.4
+ * Version: 2.0.0
+ * Requires PHP: 7.0
  * Author URI: http://merctraider.me
  */
 

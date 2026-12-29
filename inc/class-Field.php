@@ -23,8 +23,8 @@ class Field{
     public function draw_checkbox(){
         ?>
         <p>
-            <input type="checkbox" class="checkbox" id="<?php echo $this->name ?>" name="<?php echo $this->name; ?>"<?php checked( $this->value ); ?>/>
-			<label for="<?php echo $this->name; ?>"><?php _e( $this->display ); ?></label>
+            <input type="checkbox" class="checkbox" id="<?php echo esc_attr($this->name); ?>" name="<?php echo esc_attr($this->name); ?>"<?php checked( $this->value ); ?>/>
+			<label for="<?php echo esc_attr($this->name); ?>"><?php echo esc_html($this->display); ?></label>
         </p>
         <?php
 
@@ -33,12 +33,12 @@ class Field{
     public function draw_dropdown($options){
         ?>
         <p>
-            <label for="<?php echo $this->name; ?>"><?php _e( $this->display ); ?></label>
-            <select class="widefat" name="<?php echo $this->name; ?>">
+            <label for="<?php echo esc_attr($this->name); ?>"><?php echo esc_html($this->display); ?></label>
+            <select class="widefat" name="<?php echo esc_attr($this->name); ?>">
             <?php 
                 foreach($options as $value=>$display){
                     ?>
-                        <option value = "<?php echo $value;?>" <?php echo ($this->value == $value) ? 'selected': '';?>><?php echo $display; ?></option>
+                        <option value="<?php echo esc_attr($value); ?>" <?php echo ($this->value == $value) ? 'selected': '';?>><?php echo esc_html($display); ?></option>
 
                     <?php
                 }
@@ -52,8 +52,8 @@ class Field{
     function draw_input_field($type){
         ?>
         <p>
-			<label for="<?php echo $this->name; ?>"><?php _e( $this->display ); ?></label>
-			<input class="widefat" id="<?php echo $this->name; ?>" name="<?php echo $this->name; ?>" type="<?php echo $type; ?>" value="<?php echo $this->value; ?>"/>
+			<label for="<?php echo esc_attr($this->name); ?>"><?php echo esc_html($this->display); ?></label>
+			<input class="widefat" id="<?php echo esc_attr($this->name); ?>" name="<?php echo esc_attr($this->name); ?>" type="<?php echo esc_attr($type); ?>" value="<?php echo esc_attr($this->value); ?>"/>
 		</p>
 
         <?php
